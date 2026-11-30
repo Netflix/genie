@@ -56,6 +56,7 @@ import org.springframework.integration.zookeeper.leader.LeaderInitiator;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Duration;
 import java.util.concurrent.ScheduledFuture;
 
 /**
@@ -202,7 +203,7 @@ class LeaderAutoConfigurationTest {
                     final ScheduledFuture<?> future = Mockito.mock(ScheduledFuture.class);
                     Mockito.doReturn(future).when(scheduler).scheduleWithFixedDelay(
                         Mockito.any(Runnable.class),
-                        Mockito.eq(LeaderSchedulerHeartbeatTask.HEARTBEAT_INTERVAL_MILLIS)
+                        Mockito.eq(Duration.ofMillis(LeaderSchedulerHeartbeatTask.HEARTBEAT_INTERVAL_MILLIS))
                     );
                     final LeaderSchedulerHeartbeatTask heartbeat = context.getBean(LeaderSchedulerHeartbeatTask.class);
                     final LeaderTasksCoordinator coordinator = context.getBean(LeaderTasksCoordinator.class);
@@ -210,7 +211,7 @@ class LeaderAutoConfigurationTest {
                     coordinator.onLeaderEvent(new OnGrantedEvent(this, null, "leader"));
                     Mockito.verify(scheduler).scheduleWithFixedDelay(
                         heartbeat,
-                        LeaderSchedulerHeartbeatTask.HEARTBEAT_INTERVAL_MILLIS
+                        Duration.ofMillis(LeaderSchedulerHeartbeatTask.HEARTBEAT_INTERVAL_MILLIS)
                     );
 
                     coordinator.onLeaderEvent(new OnRevokedEvent(this, null, "leader"));

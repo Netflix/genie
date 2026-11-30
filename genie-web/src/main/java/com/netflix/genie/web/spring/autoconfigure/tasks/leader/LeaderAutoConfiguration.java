@@ -99,24 +99,6 @@ public class LeaderAutoConfiguration {
     }
 
     /**
-     * Register the leader-only heartbeat task for the default {@link LeaderTasksCoordinator} to schedule.
-     *
-     * @param registry the metrics registry
-     * @return the heartbeat task
-     */
-    @Bean
-    @ConditionalOnProperty(
-        value = LeaderSchedulerHeartbeatProperties.ENABLED_PROPERTY,
-        havingValue = "true",
-        matchIfMissing = true
-    )
-    @ConditionalOnBean(ClusterLeaderService.class)
-    @ConditionalOnMissingBean(LeaderSchedulerHeartbeatTask.class)
-    public LeaderSchedulerHeartbeatTask leaderSchedulerHeartbeatTask(final MeterRegistry registry) {
-        return new LeaderSchedulerHeartbeatTask(registry);
-    }
-
-    /**
      * Create a {@link DatabaseCleanupTask} if one is required.
      *
      * @param cleanupProperties The properties to use to configure this task
@@ -279,6 +261,23 @@ public class LeaderAutoConfiguration {
     @ConditionalOnMissingBean(LeaderElectionActuator.class)
     public LeaderElectionActuator leaderElectionActuator(final ClusterLeaderService clusterLeaderService) {
         return new LeaderElectionActuator(clusterLeaderService);
+    }
+
+    /**
+     * Register the leader-only heartbeat task for the default {@link LeaderTasksCoordinator} to schedule.
+     *
+     * @param registry the metrics registry
+     * @return the heartbeat task
+     */
+    @Bean
+    @ConditionalOnProperty(
+        value = LeaderSchedulerHeartbeatProperties.ENABLED_PROPERTY,
+        havingValue = "true",
+        matchIfMissing = true
+    )
+    @ConditionalOnMissingBean(LeaderSchedulerHeartbeatTask.class)
+    public LeaderSchedulerHeartbeatTask leaderSchedulerHeartbeatTask(final MeterRegistry registry) {
+        return new LeaderSchedulerHeartbeatTask(registry);
     }
 
     /**
