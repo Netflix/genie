@@ -30,6 +30,7 @@ import com.netflix.genie.web.properties.JobsProperties;
 import com.netflix.genie.web.properties.LeaderSchedulerHeartbeatProperties;
 import com.netflix.genie.web.properties.LeadershipProperties;
 import com.netflix.genie.web.properties.UserMetricsProperties;
+import com.netflix.genie.web.properties.ZookeeperProperties;
 import com.netflix.genie.web.services.ClusterLeaderService;
 import com.netflix.genie.web.spring.actuators.LeaderElectionActuator;
 import com.netflix.genie.web.spring.autoconfigure.tasks.TasksAutoConfiguration;
@@ -40,6 +41,7 @@ import com.netflix.genie.web.tasks.leader.LeaderSchedulerHeartbeatTask;
 import com.netflix.genie.web.tasks.leader.LeaderTasksCoordinator;
 import com.netflix.genie.web.tasks.leader.LocalLeader;
 import com.netflix.genie.web.tasks.leader.UserMetricsTask;
+import com.netflix.genie.web.util.MetricsConstants;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.assertj.core.api.Assertions;
@@ -105,6 +107,31 @@ class LeaderAutoConfigurationTest {
                 Assertions.assertThat(context).doesNotHaveBean(ArchiveStatusCleanupTask.class);
             }
         );
+    }
+
+    /**
+     * The leader metrics carry the configured ZooKeeper path as a tag.
+     */
+    @Test
+    void leaderMetricsUseConfiguredPathTag() {
+        final String leaderPath = "/genie/test/configured-leader";
+        this.contextRunner
+            .withPropertyValues("genie.zookeeper.leader-path=" + leaderPath)
+            .run(
+                context -> {
+                    final MeterRegistry registry = context.getBean(MeterRegistry.class);
+                    Assertions.assertThat(
+                        registry.get(LeaderElectionMetrics.LEADER_GAUGE_NAME)
+                            .tag(MetricsConstants.TagKeys.LEADER_PATH, leaderPath)
+                            .gauge()
+                    ).isNotNull();
+                    Assertions.assertThat(
+                        registry.get(LeaderSchedulerHeartbeatTask.HEARTBEAT_COUNTER_NAME)
+                            .tag(MetricsConstants.TagKeys.LEADER_PATH, leaderPath)
+                            .counter()
+                    ).isNotNull();
+                }
+            );
     }
 
     /**
@@ -277,14 +304,18 @@ class LeaderAutoConfigurationTest {
         @Bean
         LeaderElectionMetrics customLeaderElectionMetrics(
             final ClusterLeaderService clusterLeaderService,
-            final MeterRegistry registry
+            final MeterRegistry registry,
+            final ZookeeperProperties zookeeperProperties
         ) {
-            return new LeaderElectionMetrics(clusterLeaderService, registry);
+            return new LeaderElectionMetrics(clusterLeaderService, registry, zookeeperProperties.getLeaderPath());
         }
 
         @Bean
-        LeaderSchedulerHeartbeatTask customLeaderSchedulerHeartbeatTask(final MeterRegistry registry) {
-            return new LeaderSchedulerHeartbeatTask(registry);
+        LeaderSchedulerHeartbeatTask customLeaderSchedulerHeartbeatTask(
+            final MeterRegistry registry,
+            final ZookeeperProperties zookeeperProperties
+        ) {
+            return new LeaderSchedulerHeartbeatTask(registry, zookeeperProperties.getLeaderPath());
         }
     }
 

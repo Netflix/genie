@@ -18,6 +18,8 @@
 package com.netflix.genie.web.metrics;
 
 import com.netflix.genie.web.services.ClusterLeaderService;
+import com.netflix.genie.web.util.MetricsConstants;
+import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 
 /**
@@ -37,16 +39,20 @@ public class LeaderElectionMetrics {
      *
      * @param clusterLeaderService the service exposing current leader-election state
      * @param registry             the metrics registry
+     * @param leaderPath           the configured ZooKeeper leader path
      */
     public LeaderElectionMetrics(
         final ClusterLeaderService clusterLeaderService,
-        final MeterRegistry registry
+        final MeterRegistry registry,
+        final String leaderPath
     ) {
         this.clusterLeaderService = clusterLeaderService;
-        registry.gauge(
-            LEADER_GAUGE_NAME,
-            this.clusterLeaderService,
-            service -> service.isLeader() ? 1.0 : 0.0
-        );
+        Gauge.builder(
+                LEADER_GAUGE_NAME,
+                this.clusterLeaderService,
+                service -> service.isLeader() ? 1.0 : 0.0
+            )
+            .tag(MetricsConstants.TagKeys.LEADER_PATH, leaderPath)
+            .register(registry);
     }
 }

@@ -21,6 +21,7 @@ import com.netflix.genie.web.services.ClusterLeaderService;
 import com.netflix.genie.web.services.impl.ClusterLeaderServiceCuratorImpl;
 import com.netflix.genie.web.tasks.leader.LeaderSchedulerHeartbeatTask;
 import com.netflix.genie.web.tasks.leader.LeaderTasksCoordinator;
+import com.netflix.genie.web.util.MetricsConstants;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.apache.curator.framework.CuratorFramework;
 import org.apache.curator.framework.CuratorFrameworkFactory;
@@ -130,6 +131,8 @@ class LeaderElectionObservabilityIntegrationTest {
 
     private static final class ElectionNode implements AutoCloseable {
 
+        private static final String LEADER_PATH = "genie-test-leader";
+
         private final CuratorFramework curator;
         private final LeaderInitiator initiator;
         private final ClusterLeaderService service;
@@ -153,12 +156,12 @@ class LeaderElectionObservabilityIntegrationTest {
             this.initiator = new LeaderInitiator(
                 this.curator,
                 new TestCandidate(id),
-                "genie-test-leader"
+                LEADER_PATH
             );
             this.service = new ClusterLeaderServiceCuratorImpl(this.initiator);
             this.registry = new SimpleMeterRegistry();
-            new LeaderElectionMetrics(this.service, this.registry);
-            this.heartbeat = new LeaderSchedulerHeartbeatTask(this.registry);
+            new LeaderElectionMetrics(this.service, this.registry, LEADER_PATH);
+            this.heartbeat = new LeaderSchedulerHeartbeatTask(this.registry, LEADER_PATH);
             this.coordinator = new LeaderTasksCoordinator(this.scheduler, Set.of(this.heartbeat));
             final ApplicationEventPublisher publisher = event -> {
                 if (event instanceof AbstractLeaderEvent) {
@@ -178,6 +181,7 @@ class LeaderElectionObservabilityIntegrationTest {
         private double leaderGauge() {
             return this.registry
                 .get(LeaderElectionMetrics.LEADER_GAUGE_NAME)
+                .tag(MetricsConstants.TagKeys.LEADER_PATH, LEADER_PATH)
                 .gauge()
                 .value();
         }
@@ -185,6 +189,7 @@ class LeaderElectionObservabilityIntegrationTest {
         private double heartbeatCount() {
             return this.registry
                 .get(LeaderSchedulerHeartbeatTask.HEARTBEAT_COUNTER_NAME)
+                .tag(MetricsConstants.TagKeys.LEADER_PATH, LEADER_PATH)
                 .counter()
                 .count();
         }

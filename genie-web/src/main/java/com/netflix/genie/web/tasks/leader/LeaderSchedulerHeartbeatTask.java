@@ -18,6 +18,7 @@
 package com.netflix.genie.web.tasks.leader;
 
 import com.netflix.genie.web.tasks.GenieTaskScheduleType;
+import com.netflix.genie.web.util.MetricsConstants;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 
@@ -42,10 +43,13 @@ public class LeaderSchedulerHeartbeatTask extends LeaderTask {
     /**
      * Constructor.
      *
-     * @param registry the metrics registry
+     * @param registry   the metrics registry
+     * @param leaderPath the configured ZooKeeper leader path
      */
-    public LeaderSchedulerHeartbeatTask(final MeterRegistry registry) {
-        this.heartbeatCounter = registry.counter(HEARTBEAT_COUNTER_NAME);
+    public LeaderSchedulerHeartbeatTask(final MeterRegistry registry, final String leaderPath) {
+        this.heartbeatCounter = Counter.builder(HEARTBEAT_COUNTER_NAME)
+            .tag(MetricsConstants.TagKeys.LEADER_PATH, leaderPath)
+            .register(registry);
     }
 
     /**

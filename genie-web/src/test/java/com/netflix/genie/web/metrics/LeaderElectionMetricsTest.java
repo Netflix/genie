@@ -18,6 +18,7 @@
 package com.netflix.genie.web.metrics;
 
 import com.netflix.genie.web.services.ClusterLeaderService;
+import com.netflix.genie.web.util.MetricsConstants;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,8 @@ import org.mockito.Mockito;
  */
 class LeaderElectionMetricsTest {
 
+    private static final String LEADER_PATH = "/genie/test/leader";
+
     private SimpleMeterRegistry registry;
     private ClusterLeaderService clusterLeaderService;
     /**
@@ -38,7 +41,7 @@ class LeaderElectionMetricsTest {
     void setUp() {
         this.registry = new SimpleMeterRegistry();
         this.clusterLeaderService = Mockito.mock(ClusterLeaderService.class);
-        new LeaderElectionMetrics(this.clusterLeaderService, this.registry);
+        new LeaderElectionMetrics(this.clusterLeaderService, this.registry, LEADER_PATH);
     }
 
     /**
@@ -48,6 +51,11 @@ class LeaderElectionMetricsTest {
     void leaderGaugeTracksCurrentServiceState() {
         Mockito.when(this.clusterLeaderService.isLeader()).thenReturn(false, true, false);
 
+        Assertions.assertThat(
+            this.registry.get(LeaderElectionMetrics.LEADER_GAUGE_NAME)
+                .tag(MetricsConstants.TagKeys.LEADER_PATH, LEADER_PATH)
+                .gauge()
+        ).isNotNull();
         Assertions.assertThat(this.registry.get(LeaderElectionMetrics.LEADER_GAUGE_NAME).gauge().value())
             .isEqualTo(0.0);
         Assertions.assertThat(this.registry.get(LeaderElectionMetrics.LEADER_GAUGE_NAME).gauge().value())
