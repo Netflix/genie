@@ -27,6 +27,7 @@ import com.netflix.genie.web.properties.DatabaseCleanupProperties;
 import com.netflix.genie.web.properties.LeaderSchedulerHeartbeatProperties;
 import com.netflix.genie.web.properties.LeadershipProperties;
 import com.netflix.genie.web.properties.UserMetricsProperties;
+import com.netflix.genie.web.properties.ZookeeperProperties;
 import com.netflix.genie.web.services.ClusterLeaderService;
 import com.netflix.genie.web.services.impl.ClusterLeaderServiceCuratorImpl;
 import com.netflix.genie.web.services.impl.ClusterLeaderServiceLocalLeaderImpl;
@@ -71,6 +72,7 @@ import java.util.Set;
         LeaderSchedulerHeartbeatProperties.class,
         LeadershipProperties.class,
         UserMetricsProperties.class,
+        ZookeeperProperties.class,
     }
 )
 @AutoConfigureAfter(
@@ -266,7 +268,8 @@ public class LeaderAutoConfiguration {
     /**
      * Register the leader-only heartbeat task for the default {@link LeaderTasksCoordinator} to schedule.
      *
-     * @param registry the metrics registry
+     * @param registry           the metrics registry
+     * @param zookeeperProperties the configured ZooKeeper paths
      * @return the heartbeat task
      */
     @Bean
@@ -276,8 +279,11 @@ public class LeaderAutoConfiguration {
         matchIfMissing = true
     )
     @ConditionalOnMissingBean(LeaderSchedulerHeartbeatTask.class)
-    public LeaderSchedulerHeartbeatTask leaderSchedulerHeartbeatTask(final MeterRegistry registry) {
-        return new LeaderSchedulerHeartbeatTask(registry);
+    public LeaderSchedulerHeartbeatTask leaderSchedulerHeartbeatTask(
+        final MeterRegistry registry,
+        final ZookeeperProperties zookeeperProperties
+    ) {
+        return new LeaderSchedulerHeartbeatTask(registry, zookeeperProperties.getLeaderPath());
     }
 
     /**
@@ -285,6 +291,7 @@ public class LeaderAutoConfiguration {
      *
      * @param clusterLeaderService the application leader-election service
      * @param registry             the metrics registry
+     * @param zookeeperProperties  the configured ZooKeeper paths
      * @return the leader metrics
      */
     @Bean
@@ -292,8 +299,9 @@ public class LeaderAutoConfiguration {
     @ConditionalOnMissingBean(LeaderElectionMetrics.class)
     public LeaderElectionMetrics leaderElectionMetrics(
         final ClusterLeaderService clusterLeaderService,
-        final MeterRegistry registry
+        final MeterRegistry registry,
+        final ZookeeperProperties zookeeperProperties
     ) {
-        return new LeaderElectionMetrics(clusterLeaderService, registry);
+        return new LeaderElectionMetrics(clusterLeaderService, registry, zookeeperProperties.getLeaderPath());
     }
 }

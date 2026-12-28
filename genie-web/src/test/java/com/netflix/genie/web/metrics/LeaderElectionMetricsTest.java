@@ -29,6 +29,8 @@ import org.mockito.Mockito;
  */
 class LeaderElectionMetricsTest {
 
+    private static final String LEADER_PATH = "/genie/test/leader";
+
     private SimpleMeterRegistry registry;
     private ClusterLeaderService clusterLeaderService;
     /**
@@ -38,7 +40,7 @@ class LeaderElectionMetricsTest {
     void setUp() {
         this.registry = new SimpleMeterRegistry();
         this.clusterLeaderService = Mockito.mock(ClusterLeaderService.class);
-        new LeaderElectionMetrics(this.clusterLeaderService, this.registry);
+        new LeaderElectionMetrics(this.clusterLeaderService, this.registry, LEADER_PATH);
     }
 
     /**

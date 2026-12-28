@@ -47,6 +47,11 @@ public final class MetricsConstants {
         public static final String AGENT_LAUNCHER_CLASS = "agentLauncherClass";
 
         /**
+         * Key to tag metrics with the ZooKeeper leader path.
+         */
+        public static final String LEADER_PATH = "leaderPath";
+
+        /**
          * Key to tag metrics with cluster ID.
          */
         public static final String CLUSTER_ID = "clusterId";
