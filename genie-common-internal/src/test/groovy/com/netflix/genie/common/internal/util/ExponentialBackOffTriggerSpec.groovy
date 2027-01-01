@@ -51,7 +51,7 @@ class ExponentialBackOffTriggerSpec extends Specification {
 
             then:
             Date expectedExecutionTime = new Date(expectedDelay)
-            nextExecutionTime == expectedExecutionTime
+            assert nextExecutionTime == expectedExecutionTime
         }
 
         trigger.reset()
@@ -62,7 +62,7 @@ class ExponentialBackOffTriggerSpec extends Specification {
 
             then:
             Date expectedExecutionTime = new Date(expectedDelay)
-            nextExecutionTime == expectedExecutionTime
+            assert nextExecutionTime == expectedExecutionTime
         }
 
         where:
